@@ -1,12 +1,16 @@
 import requests
 from bs4 import BeautifulSoup
 import csv
+import sys
+import urllib.parse
 
-def main():
-    url = "https://mdcomputers.in/processor"
+def scrape_mdcomputers(search_term):
+    # Encode the search term for the URL (e.g. "external harddrive" becomes "external%20harddrive")
+    encoded_term = urllib.parse.quote(search_term)
+    url = f"https://mdcomputers.in/?route=product/search&search={encoded_term}"
     
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
     }
     
     try:
@@ -29,16 +33,20 @@ def main():
             products.append([title, price])
             
     if not products:
-        print("No products found. HTML structure might have changed.")
+        print(f"No products found for search term: '{search_term}'.")
         return
         
-    with open('md_products.csv', 'w', newline='', encoding='utf-8') as f:
+    filename = f"md_products_{search_term.replace(' ', '_')}.csv"
+    with open(filename, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(['Product Name', 'Price'])
         for p in products:
             writer.writerow(p)
             
-    print(f"Scraping done. {len(products)} products saved to md_products.csv")
+    print(f"Scraping done. {len(products)} products saved to {filename}")
 
 if __name__ == "__main__":
-    main()
+    # You can pass a search term via command line, otherwise it defaults to "external harddrive"
+    term = sys.argv[1] if len(sys.argv) > 1 else "external harddrive"
+    print(f"Searching MDComputers for: {term}...")
+    scrape_mdcomputers(term)
